@@ -32,6 +32,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Install JSX parser dependencies
+        working-directory: backend/ai_core/verification/parsers/js_ast_helper
+        run: npm ci || npm install
+
+
       - name: Django system check
         working-directory: backend
         env:
