@@ -9,3 +9,7 @@ django-cors-headers>=4.4
 python-dotenv>=1.0
 requests>=2.31
 ollama>=0.3
+
+# Used by the YAML parser in the verification pipeline. It was missing,
+# so a clean install - and CI - had no way to import it.
+PyYAML>=6.0

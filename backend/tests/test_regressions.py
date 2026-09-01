@@ -264,7 +264,9 @@ class RetiredModelTests(SimpleTestCase):
         os.environ["OPENROUTER_API_KEY"] = "test"
         provider = OpenRouterProvider()
 
-        with patch("requests.post", lambda *a, **k: Response()):
+        with patch("requests.post", lambda *a, **k: Response()), patch(
+            "requests.get", lambda *a, **k: Response()
+        ):
             return provider.chat("Return ONLY valid JSON.", "design")
 
     def test_http_410_marks_the_provider_unavailable(self):
@@ -335,7 +337,9 @@ class DeadProviderMemoryTests(SimpleTestCase):
 
         from ai_core.engine.providers import rate_limiter
 
-        with patch("requests.post", fake_post), patch.object(
+        with patch("requests.post", fake_post), patch(
+            "requests.get", lambda *a, **k: Response(404, '{"error":"no catalogue"}')
+        ), patch.object(
             rate_limiter.TokenBudgetLimiter, "acquire", lambda *a, **k: 0.0
         ):
             for _ in range(call_count):
@@ -1902,3 +1906,58 @@ class DjangoBuiltinAppReferenceTests(SimpleTestCase):
         self.assertIn("DJANGO_BUILTIN_APPS", source)
         for label in ("auth", "contenttypes", "sessions"):
             self.assertIn(f'"{label}"', source)
+
+
+class DependenciesAreDeclaredTests(SimpleTestCase):
+    """
+    requirements.txt was once completely empty, and PyYAML stayed
+    undeclared long after. A missing dependency works fine on a machine
+    that already has it and fails on every clean install - which is
+    exactly what CI is.
+    """
+
+    def test_every_external_import_is_declared(self):
+        import ast
+        import pathlib
+        import sys
+
+        backend = pathlib.Path(__file__).resolve().parent.parent
+        declared = {
+            line.split(">=")[0].split("==")[0].strip().lower()
+            for line in (backend / "requirements.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")
+        }
+        # Import name to pip name, where they differ.
+        aliases = {
+            "rest_framework": "djangorestframework",
+            "corsheaders": "django-cors-headers",
+            "dotenv": "python-dotenv",
+            "yaml": "pyyaml",
+        }
+        local = {
+            "ai_core", "config", "accounts", "common", "projects",
+            "ai_agents", "ai_projects", "tests", "manage",
+        }
+
+        found = set()
+        for path in backend.rglob("*.py"):
+            if any(part in str(path) for part in ("venv", "node_modules", "AI_Workspaces")):
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    found |= {a.name.split(".")[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    found.add(node.module.split(".")[0])
+
+        missing = [
+            name for name in found
+            if name not in sys.stdlib_module_names
+            and name not in local
+            and aliases.get(name, name).lower() not in declared
+        ]
+
+        self.assertEqual(missing, [], f"Not in requirements.txt: {missing}")
