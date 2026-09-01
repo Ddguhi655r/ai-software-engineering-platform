@@ -1,0 +1,9 @@
+{
+  "name": "js-ast-helper",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Standalone Babel-based JS/JSX AST parser used by ai_core.verification.parsers.javascript_parser. Not part of any generated project - a platform tool.",
+  "dependencies": {
+    "@babel/parser": "^7.25.0"
+  }
+}

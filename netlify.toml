@@ -1,0 +1,18 @@
+# Static demo build. The generator itself cannot run here - see
+# DEPLOYMENT.md for why - so this publishes the interface with a fixed
+# sample plan and generation switched off.
+
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "frontend/dist"
+
+[build.environment]
+  VITE_DEMO_MODE = "true"
+
+# Single-page app: a refresh on /ai-builder must still serve index.html
+# rather than 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

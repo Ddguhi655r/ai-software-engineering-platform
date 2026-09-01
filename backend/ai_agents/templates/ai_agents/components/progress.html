@@ -1,0 +1,49 @@
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h4>Project Progress</h4>
+    </div>
+
+    <div class="card-body">
+
+        <h5>{{ data.project }}</h5>
+
+        <div class="progress" style="height:30px">
+
+            <div
+                class="progress-bar progress-bar-striped progress-bar-animated"
+                role="progressbar"
+                style="width: {{ data.progress }}%;"
+            >
+                {{ data.progress }}%
+            </div>
+
+        </div>
+
+        <br>
+
+        <div class="row text-center">
+
+            <div class="col">
+                <h5>Total Tasks</h5>
+                <h3>{{ data.tasks }}</h3>
+            </div>
+
+            <div class="col">
+                <h5>Completed</h5>
+                <h3>{{ data.tasks.completed }}</h3>
+            </div>
+
+            <div class="col">
+                <h5>In Progress</h5>
+                <h3>{{ data.tasks.in_progress }}</h3>
+            </div>
+
+            <div class="col">
+                <h5>To Do</h5>
+                <h3>{{ data.tasks.to_do }}</h3>
+            </div>
+
+        </div>
+
+    </div>
+</div>
