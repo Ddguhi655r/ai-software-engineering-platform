@@ -1941,7 +1941,14 @@ class DependenciesAreDeclaredTests(SimpleTestCase):
 
         found = set()
         for path in backend.rglob("*.py"):
-            if any(part in str(path) for part in ("venv", "node_modules", "AI_Workspaces")):
+            # A virtual environment lives inside backend/ on a
+            # developer machine and in CI, and it contains thousands of
+            # third-party files. Scanning those reports every installed
+            # package as an undeclared import.
+            parts = set(path.parts)
+            if parts & {"node_modules", "AI_Workspaces", "site-packages"}:
+                continue
+            if any(p.startswith(".") or p in {"venv", "env"} for p in path.parts):
                 continue
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))

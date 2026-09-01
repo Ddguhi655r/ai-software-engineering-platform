@@ -18,6 +18,14 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # The verification pipeline parses JSX by shelling out to Node.
+      # Without it here, React files go unparsed and cross-file checks
+      # score lower - which looks like a broken pipeline rather than a
+      # runner missing a tool.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Install dependencies
         working-directory: backend
         run: |

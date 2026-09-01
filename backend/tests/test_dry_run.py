@@ -36,7 +36,18 @@ class DryRunTests(SimpleTestCase):
 
         scores = (state.verification_report or {}).get("category_scores", {})
 
-        for category in ("syntax", "imports", "dependencies", "cross_file"):
+        # cross_file is only checked where the JSX parser can run. It
+        # shells out to Node, and CI's backend job installs Python only,
+        # so React files go unparsed and the score lands at 68 - a fact
+        # about the runner, not a defect in the pipeline. Asserting 100
+        # there failed a build that was working.
+        import shutil
+
+        checked = ["syntax", "imports", "dependencies"]
+        if shutil.which("node"):
+            checked.append("cross_file")
+
+        for category in checked:
             self.assertEqual(
                 scores.get(category), 100.0,
                 f"{category} should pass offline; got {scores.get(category)}",
